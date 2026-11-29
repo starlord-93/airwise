@@ -33,7 +33,7 @@ test('switches to the newest available Flash model after a 404', async () => {
     return url.includes('gemini-3.8-flash:') ? ok('{"answer":"hi"}') : status(404);
   };
   assert.equal(await gemini.generateJson(args), '{"answer":"hi"}');
-  assert.ok(calls[0].includes('/models/gemini-flash-latest:generateContent'));
+  assert.ok(calls[0].includes('/models/gemini-flash-lite-latest:generateContent'));
   assert.ok(calls.some((u) => u.includes('/models?')));
   // The working model is remembered: the next call goes straight to it.
   calls.length = 0;
@@ -54,7 +54,7 @@ test('GEMINI_MODEL pins the model, and thinking settings match the family', asyn
   let url;
   global.fetch = async (u) => { url = u; return ok('{}'); };
   await gemini.generateJson(args);
-  assert.ok(url.includes('gemini-flash-latest'));
+  assert.ok(url.includes('gemini-flash-lite-latest'));
 });
 
 test('retries without thinkingConfig when the model rejects it', async () => {
