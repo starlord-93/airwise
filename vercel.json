@@ -6,10 +6,10 @@
   "outputDirectory": "public",
   "functions": {
     "api/advice.js": {
-      "maxDuration": 30
+      "maxDuration": 45
     },
     "api/ask.js": {
-      "maxDuration": 30
+      "maxDuration": 45
     }
   },
   "headers": [

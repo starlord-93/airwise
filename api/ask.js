@@ -19,7 +19,7 @@ async function handler(req, res) {
     return res.status(503).json({ error: 'The AI assistant is not available right now. Your plan above still applies.' });
   }
   try {
-    const text = await generateJson({ key, system: ASK_SYSTEM, prompt: buildAskPrompt(v.value), schema: SCHEMA, maxOutputTokens: 512 });
+    const text = await generateJson({ key, system: ASK_SYSTEM, prompt: buildAskPrompt(v.value), schema: SCHEMA, maxOutputTokens: 1024 });
     const answer = sanitizeAnswer(parseModelJson(text));
     if (!answer) throw new Error('Gemini returned an empty answer');
     return res.status(200).json({ answer, source: 'gemini' });
