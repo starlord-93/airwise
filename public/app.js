@@ -273,7 +273,7 @@
     }
   });
 
-  document.querySelectorAll('.chip-btn').forEach((b) => b.addEventListener('click', () => {
+  document.querySelectorAll('.chip-btn[data-city]').forEach((b) => b.addEventListener('click', () => {
     $('city').value = b.dataset.city;
     run({ withPlan: false, where: { city: b.dataset.city } });
   }));
