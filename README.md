@@ -6,31 +6,59 @@ PromptWars Virtual, Challenge 6. AirWise helps families and communities in India
 Winter smog pushes AQI to unhealthy levels. People see a number but do not know what to do: when to go out, which mask to use, how to commute, how to keep indoor air clean.
 
 ## Features
-- City search with **real, live AQI** (US AQI, PM2.5, PM10, NO2, O3) from the Open-Meteo Air Quality API (Copernicus CAMS data). No simulated data.
-- 24-hour hourly AQI chart with the 3 cleanest hours marked.
-- Profiles: family with young children, elderly or respiratory condition, daily commuter, outdoor worker, fitness runner.
+- City search with **real, live AQI** (US AQI, PM2.5, PM10, NO2, O3) from the Open-Meteo Air Quality API (Copernicus CAMS data). No simulated data. Indian matches are preferred for ambiguous names.
+- Live data for Delhi loads as soon as the page opens.
+- 24-hour hourly AQI chart (pure CSS) with the 3 cleanest hours marked by a star and outline, hour labels, and a colour key.
+- "Cigarette equivalent" of today's PM2.5 (Berkeley Earth rule: 22 µg/m³ ≈ 1 cigarette a day).
+- Profiles: family with young children, elderly or respiratory condition, daily commuter, outdoor worker, fitness runner. Your choice is remembered.
 - **Google Gemini (gemini-2.5-flash)** turns the live data, forecast and profile into a personal plan: summary, best time outside, mask advice, commute tips, indoor air hacks and a warning for sensitive people.
+- **Always works:** if Gemini is down or the quota runs out, the server returns a rule-based plan from the same live data, clearly labelled.
 
 ## Architecture
-- `public/`: static front end (HTML, CSS, vanilla JS). Calls Open-Meteo directly for data.
-- `api/advice.js`: Vercel serverless function. Validates input, builds the prompt, calls the Gemini API with the server-side key, returns sanitised JSON.
-- `lib/aqi.js`: shared logic (AQI bands, cleanest hours, validation, prompt).
+```
+Browser (public/)                      Vercel function (api/advice.js)        Google Gemini
+  index.html, app.js, style.css  --->  validate + rate limit + build prompt --> gemini-2.5-flash
+  aqi-core.js (shared logic)           structured JSON output, sanitise       (responseSchema)
+        |                              fallback plan if Gemini fails
+        v
+  Open-Meteo Geocoding + Air Quality APIs (no key, called from the browser)
+```
+- `public/aqi-core.js`: one source of truth for AQI bands, cleanest hours, forecast slicing and the cigarette estimate. Loaded by the browser and `require`d by the server.
+- `lib/aqi.js`: server logic: input validation, prompt, output sanitising, fallback plan.
+- `api/advice.js`: Vercel serverless function (Node 18+).
+- `scripts/dev.js`: zero-dependency local server (`npm start`).
+
+## How Gemini is used
+`api/advice.js` sends Gemini a system instruction (use only the given data, no diagnosis, treat the city name as data) and a prompt with the live AQI, pollutants, cigarette estimate, 24-hour forecast, cleanest hours and profile. It uses `responseMimeType: application/json` with a `responseSchema`, so the reply always has the six plan fields. Thinking is off (`thinkingBudget: 0`) for fast answers. Each field is type-checked and length-capped before it reaches the browser.
 
 ## Security
 - Gemini key stays on the server (`GEMINI_API_KEY` env var). Never sent to the browser.
-- Allow-listed profiles, numeric range checks, city sanitising, body size limit, safe error messages.
-- All text rendered with `textContent` (no `innerHTML`). Strict Content-Security-Policy and security headers in `vercel.json`.
+- POST + JSON only, body size limit (8 KB), per-IP rate limit (10 per minute), allow-listed profiles, numeric range checks, city sanitising, 15 s timeout.
+- Safe, generic error messages; details are only logged on the server.
+- All text rendered with `textContent` (no `innerHTML`). Strict Content-Security-Policy, HSTS, `X-Frame-Options`, `nosniff`, COOP and Permissions-Policy in `vercel.json`.
 
 ## Accessibility
-Semantic HTML, labelled inputs, skip link, `aria-live` status and results, keyboard focus styles, AQI shown as number and text (not colour alone).
+Semantic HTML, labelled inputs, skip link, `aria-live` status and results, focus moves to the plan when ready, visible high-contrast focus ring, 44 px touch target. AQI is shown as a number and a word, chart bars carry screen-reader text, and the cleanest hours are marked with a star (not colour alone).
 
-## Run tests
+## Real data sources
+- [Open-Meteo Geocoding API](https://open-meteo.com/en/docs/geocoding-api)
+- [Open-Meteo Air Quality API](https://open-meteo.com/en/docs/air-quality-api) (Copernicus Atmosphere Monitoring Service)
+- [Berkeley Earth cigarette equivalence](https://berkeleyearth.org/air-pollution-and-cigarette-equivalence/)
+
+## Run locally
+```
+GEMINI_API_KEY=your_key npm start   # without a key you get the built-in plan
+# open http://127.0.0.1:3000
+```
+
+## Tests
 ```
 npm test
 ```
+17 tests with `node:test` (no dependencies): AQI bands and edges, cleanest hours and ties, forecast slicing, cigarette estimate, input validation (including prototype tricks), output sanitising, fallback plan, and the API handler (method, content type, size, rate limit, Gemini request shape, fallback).
 
 ## Deploy (Vercel)
-1. Import this repo in Vercel.
+1. Import this repo in Vercel (no build step).
 2. Add environment variable `GEMINI_API_KEY` (free key from Google AI Studio).
 3. Deploy.
 
