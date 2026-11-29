@@ -1,0 +1,18 @@
+:root{--bg:#f7f8fa;--fg:#14181f;--muted:#4a5363;--card:#fff;--line:#d6dbe3;--accent:#0b57d0}
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--fg)}
+header,main,footer{max-width:820px;margin:0 auto;padding:16px}header h1{margin:0}header p{margin:4px 0 0;color:var(--muted)}
+.skip{position:absolute;left:-999px}.skip:focus{left:8px;top:8px;background:#fff;padding:8px}
+form{display:grid;gap:12px;grid-template-columns:1fr 1fr auto;align-items:end;background:var(--card);padding:16px;border:1px solid var(--line);border-radius:12px}
+@media(max-width:640px){form{grid-template-columns:1fr}}
+.field{display:flex;flex-direction:column;gap:4px}label{font-weight:600}
+input,select,button{font:inherit;padding:10px 12px;border-radius:8px;border:1px solid var(--line)}
+button{background:var(--accent);color:#fff;border:0;font-weight:600;cursor:pointer}button:disabled{opacity:.6}
+:focus-visible{outline:3px solid #ffb300;outline-offset:2px}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:16px}
+.aqi{display:flex;gap:16px;align-items:center;padding:16px;border-radius:10px}.aqi-num{font-size:3rem;font-weight:800}.aqi-cat{font-size:1.25rem;font-weight:700}
+.good{background:#c8f0c8}.moderate{background:#fff1a8}.usg{background:#ffd3a1}.unhealthy{background:#ffb3b3}.very{background:#e2c2f0}.hazardous{background:#d9b3a6}.unknown{background:#eee}
+.pollutants{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}.pollutants div{border:1px solid var(--line);border-radius:8px;padding:8px}.pollutants dt{color:var(--muted);font-size:.85rem}.pollutants dd{margin:0;font-weight:700}
+.chart{list-style:none;padding:0;display:flex;align-items:flex-end;gap:2px;height:140px;border-bottom:1px solid var(--line)}
+.chart li{flex:1;position:relative;border-radius:3px 3px 0 0;min-height:2px}.chart li.best{outline:2px solid #111}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.cards article{border:1px solid var(--line);border-radius:10px;padding:12px}.cards h3{margin:0 0 6px;font-size:1rem}
+.warn{border-color:#b00020!important;background:#fff0f0}.note,footer{color:var(--muted);font-size:.9rem}
