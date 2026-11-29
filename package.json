@@ -4,6 +4,6 @@
   "description": "Urban Air Quality Assistant: live AQI plus Gemini-powered personal daily plans",
   "private": true,
   "engines": { "node": ">=18" },
-  "scripts": { "test": "node --test test/*.test.js" },
+  "scripts": { "start": "node scripts/dev.js", "test": "node --test test/*.test.js" },
   "license": "MIT"
 }
