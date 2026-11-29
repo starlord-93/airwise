@@ -9,6 +9,8 @@
   <meta name="theme-color" content="#f5f7fb" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0d1117" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="favicon.svg">
   <link rel="stylesheet" href="style.css">
   <script src="theme.js"></script>
 </head>
@@ -27,23 +29,37 @@
     </fieldset>
   </header>
   <main id="main">
-    <form id="form" novalidate aria-describedby="status">
-      <div class="field">
-        <label for="city">City</label>
-        <input id="city" name="city" type="text" value="Delhi" maxlength="80" required autocomplete="address-level2" spellcheck="false">
+    <form id="form" class="panel" novalidate aria-describedby="status">
+      <div class="search-row">
+        <div class="field grow">
+          <label for="city">City</label>
+          <div class="input-wrap">
+            <span class="input-icon" aria-hidden="true">⌕</span>
+            <input id="city" name="city" type="text" value="Delhi" maxlength="80" required autocomplete="address-level2" spellcheck="false" placeholder="Search any city">
+          </div>
+        </div>
+        <button type="button" id="locate" class="ghost" aria-label="Use my location"><span aria-hidden="true">◎</span><span class="btn-text">My location</span></button>
       </div>
-      <div class="field">
-        <label for="profile">Who is this plan for?</label>
-        <select id="profile" name="profile">
-          <option value="family">Family with young children</option>
-          <option value="elderly">Elderly or respiratory condition</option>
-          <option value="commuter">Daily commuter</option>
-          <option value="outdoor">Outdoor worker</option>
-          <option value="runner">Fitness runner</option>
-        </select>
+      <div class="quick" role="group" aria-label="Popular cities">
+        <button type="button" class="chip-btn" data-city="Delhi">Delhi</button>
+        <button type="button" class="chip-btn" data-city="Mumbai">Mumbai</button>
+        <button type="button" class="chip-btn" data-city="Kolkata">Kolkata</button>
+        <button type="button" class="chip-btn" data-city="Bengaluru">Bengaluru</button>
+        <button type="button" class="chip-btn" data-city="Chennai">Chennai</button>
+        <button type="button" class="chip-btn" data-city="Lucknow">Lucknow</button>
+        <button type="button" class="chip-btn" data-city="Patna">Patna</button>
       </div>
-      <button type="submit" id="go">Check air and get my plan</button>
+      <fieldset class="profiles">
+        <legend>Who is this plan for?</legend>
+        <label class="pill"><input type="radio" name="profile" value="family" checked><span aria-hidden="true">👨‍👩‍👧</span>Family with young children</label>
+        <label class="pill"><input type="radio" name="profile" value="elderly"><span aria-hidden="true">🧓</span>Elderly or respiratory condition</label>
+        <label class="pill"><input type="radio" name="profile" value="commuter"><span aria-hidden="true">🚇</span>Daily commuter</label>
+        <label class="pill"><input type="radio" name="profile" value="outdoor"><span aria-hidden="true">👷</span>Outdoor worker</label>
+        <label class="pill"><input type="radio" name="profile" value="runner"><span aria-hidden="true">🏃</span>Fitness runner</label>
+      </fieldset>
+      <button type="submit" id="go" class="primary">✨ Get my plan</button>
     </form>
+
     <p id="status" role="status" aria-live="polite"></p>
     <section id="now" hidden aria-labelledby="now-h">
       <h2 id="now-h">Air quality now in <span id="place"></span></h2>
@@ -86,13 +102,16 @@
       </div>
     </section>
     <section id="plan" hidden aria-labelledby="plan-h" aria-live="polite">
-      <h2 id="plan-h" tabindex="-1">Your plan for today</h2>
+      <div class="plan-head">
+        <h2 id="plan-h" tabindex="-1">Your plan for today</h2>
+        <button type="button" id="share" class="ghost small" hidden>Share plan</button>
+      </div>
       <div id="cards" class="cards"></div>
       <p class="note" id="source"></p>
       <p class="note">This is general guidance, not medical advice.</p>
     </section>
   </main>
-  <footer><p>Data: <a href="https://open-meteo.com/en/docs/air-quality-api">Open-Meteo Air Quality API</a> (Copernicus CAMS). AI: Google Gemini. Cigarette estimate: <a href="https://berkeleyearth.org/air-pollution-and-cigarette-equivalence/">Berkeley Earth</a>.</p></footer>
+  <footer><p>Data: <a href="https://open-meteo.com/en/docs/air-quality-api">Open-Meteo Air Quality API</a> (Copernicus CAMS). AI: Google Gemini. Limits: <a href="https://www.who.int/publications/i/item/9789240034228">WHO 2021 guidelines</a>. Cigarette estimate: <a href="https://berkeleyearth.org/air-pollution-and-cigarette-equivalence/">Berkeley Earth</a>.</p></footer>
   <script src="aqi-core.js" defer></script>
   <script src="app.js" defer></script>
 </body>

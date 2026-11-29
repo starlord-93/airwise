@@ -1,6 +1,6 @@
 'use strict';
 (() => {
-  const { aqiCategory, cleanestHours, upcomingHours, cigarettesPerDay, hourLabel, chartTop, scalePosition } = window.AirWiseCore;
+  const { aqiCategory, cleanestHours, upcomingHours, cigarettesPerDay, hourLabel, chartTop, scalePosition, whoMultiple } = window.AirWiseCore;
   const $ = (id) => document.getElementById(id);
   const el = (tag, text, cls) => {
     const e = document.createElement(tag);
@@ -10,6 +10,8 @@
   };
   const status = (t) => { $('status').textContent = t; };
   const PROFILE_KEY = 'airwise.profile';
+  const profileInputs = () => document.querySelectorAll('input[name="profile"]');
+  const currentProfile = () => (document.querySelector('input[name="profile"]:checked') || {}).value || 'family';
 
   async function getJSON(url) {
     let r;
@@ -51,9 +53,19 @@
 
     const dl = $('pollutants');
     dl.replaceChildren();
-    [['PM2.5', c.pm2_5], ['PM10', c.pm10], ['NO₂', c.nitrogen_dioxide], ['O₃', c.ozone]].forEach(([n, v]) => {
-      const w = el('div');
+    [['PM2.5', 'pm2_5'], ['PM10', 'pm10'], ['NO₂', 'nitrogen_dioxide'], ['O₃', 'ozone']].forEach(([n, key]) => {
+      const v = c[key];
+      const x = whoMultiple(key, v);
+      const w = el('div', null, x === null ? '' : x > 1 ? 'over' : 'ok');
       w.append(el('dt', n), el('dd', fmtVal(v)));
+      if (x !== null) {
+        const meter = el('span', null, 'meter');
+        meter.setAttribute('aria-hidden', 'true');
+        const bar = el('span');
+        bar.style.width = Math.min(100, (x / 10) * 100) + '%';
+        meter.append(bar);
+        w.append(el('dd', x > 1 ? x + '× WHO limit' : 'Within WHO limit', 'who'), meter);
+      }
       dl.append(w);
     });
 
@@ -171,53 +183,123 @@
     $('plan').hidden = false;
   }
 
+  function showPlanSkeleton() {
+    const cards = $('cards');
+    cards.replaceChildren();
+    for (let i = 0; i < 4; i++) cards.append(el('div', null, 'skeleton'));
+    $('source').textContent = '';
+    $('share').hidden = true;
+    $('plan').hidden = false;
+    $('plan').setAttribute('aria-busy', 'true');
+  }
+
+  const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let lastPlan = null;
   let busy = false;
-  async function run({ withPlan }) {
+
+  /** where: {city} to search by name, or {lat, lon} for the user's location. */
+  async function run({ withPlan, where }) {
     if (busy) return;
-    const city = $('city').value.trim();
-    const profile = $('profile').value;
-    if (!city) { status('Enter a city name.'); $('city').focus(); return; }
+    const profile = currentProfile();
+    const target = where || { city: $('city').value.trim() };
+    if (!target.city && target.lat === undefined) { status('Enter a city name.'); $('city').focus(); return; }
     busy = true;
-    $('go').disabled = true;
+    document.querySelectorAll('#form button').forEach((b) => { b.disabled = true; });
     $('form').setAttribute('aria-busy', 'true');
-    if (withPlan) $('plan').hidden = true;
+    $('now').classList.add('loading');
     try {
       status('Getting live air quality data...');
-      const g = await geocode(city);
-      const d = await airQuality(g.latitude, g.longitude);
-      const place = [g.name, g.admin1, g.country].filter(Boolean).join(', ');
+      let name; let place; let lat; let lon;
+      if (target.lat !== undefined) {
+        ({ lat, lon } = target);
+        name = 'Current location';
+        place = 'your location';
+      } else {
+        const g = await geocode(target.city);
+        lat = g.latitude; lon = g.longitude; name = g.name;
+        place = [g.name, g.admin1, g.country].filter(Boolean).join(', ');
+        $('city').value = g.name;
+      }
+      const d = await airQuality(lat, lon);
       const hours = renderNow(place, d);
-      if (!withPlan) { status(`Live air quality loaded for ${g.name}.`); return; }
+      if (!withPlan) { status(`Live air quality loaded for ${place}.`); return; }
       status('Creating your personal plan...');
+      showPlanSkeleton();
+      $('plan').scrollIntoView({ behavior: reduceMotion() ? 'auto' : 'smooth', block: 'start' });
       let r;
       try {
         r = await fetch('/api/advice', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ city: g.name, profile, current: d.current, forecast: hours }),
+          body: JSON.stringify({ city: name, profile, current: d.current, forecast: hours }),
         });
       } catch { throw new Error('Network problem. Check your connection and try again.'); }
       const p = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(p.error || 'Could not create the plan. Try again.');
+      lastPlan = { place, aqi: Math.round(d.current.us_aqi), plan: p };
       renderPlan(p);
+      $('share').hidden = false;
       status('Your plan is ready.');
       $('plan-h').focus();
     } catch (err) {
+      if (withPlan) $('plan').hidden = true;
       status(err.message || 'Something went wrong. Try again.');
     } finally {
       busy = false;
-      $('go').disabled = false;
+      document.querySelectorAll('#form button').forEach((b) => { b.disabled = false; });
       $('form').removeAttribute('aria-busy');
+      $('now').classList.remove('loading');
+      $('plan').removeAttribute('aria-busy');
     }
   }
 
+  function planText() {
+    const { place, aqi, plan } = lastPlan;
+    const lines = [`AirWise plan for ${place} (US AQI ${aqi}, ${aqiCategory(aqi).name})`];
+    CARDS.forEach(([f, title]) => { if (plan[f]) lines.push('', `${title}: ${plan[f]}`); });
+    return lines.join('\n');
+  }
+
+  $('share').addEventListener('click', async () => {
+    if (!lastPlan) return;
+    const text = planText();
+    try {
+      if (navigator.share) { await navigator.share({ title: 'My AirWise plan', text, url: location.origin }); return; }
+      await navigator.clipboard.writeText(text);
+      status('Plan copied to the clipboard.');
+    } catch (e) {
+      if (!e || e.name !== 'AbortError') status('Could not share the plan.');
+    }
+  });
+
+  document.querySelectorAll('.chip-btn').forEach((b) => b.addEventListener('click', () => {
+    $('city').value = b.dataset.city;
+    run({ withPlan: false, where: { city: b.dataset.city } });
+  }));
+
+  $('locate').addEventListener('click', () => {
+    if (!navigator.geolocation) { status('Location is not available in this browser.'); return; }
+    status('Finding your location...');
+    navigator.geolocation.getCurrentPosition(
+      // Round to about 1 km: enough for air data, kinder to privacy.
+      (pos) => run({ withPlan: false, where: { lat: Math.round(pos.coords.latitude * 100) / 100, lon: Math.round(pos.coords.longitude * 100) / 100 } }),
+      () => status('Could not get your location. Search for a city instead.'),
+      { timeout: 10000, maximumAge: 600000 },
+    );
+  });
+
   try {
     const saved = localStorage.getItem(PROFILE_KEY);
-    if (saved && $('profile').querySelector(`option[value="${CSS.escape(saved)}"]`)) $('profile').value = saved;
+    profileInputs().forEach((r) => { if (r.value === saved) r.checked = true; });
   } catch { /* storage blocked: ignore */ }
-  $('profile').addEventListener('change', () => {
-    try { localStorage.setItem(PROFILE_KEY, $('profile').value); } catch { /* ignore */ }
-  });
+  profileInputs().forEach((r) => r.addEventListener('change', () => {
+    try { localStorage.setItem(PROFILE_KEY, currentProfile()); } catch { /* ignore */ }
+  }));
+
+  // Installable app: cache the static shell for fast repeat visits.
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  }
 
   $('form').addEventListener('submit', (e) => { e.preventDefault(); run({ withPlan: true }); });
   run({ withPlan: false }); // show live data for the default city straight away
