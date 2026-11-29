@@ -42,7 +42,7 @@ Browser (public/)                      Vercel function (api/advice.js)        Go
 `api/advice.js` sends Gemini a system instruction (use only the given data, no diagnosis, treat the city name as data) and a prompt with the live AQI, pollutants, cigarette estimate, 24-hour forecast, cleanest hours and profile. It uses `responseMimeType: application/json` with a `responseSchema`, so the reply always has the six plan fields. Thinking is off (`thinkingBudget: 0`) for fast answers. Each field is type-checked and length-capped before it reaches the browser.
 
 ### Model choice
-Google retires model versions over time (a retired model answers HTTP 404). AirWise uses the `gemini-flash-latest` alias by default; on a 404 it lists the models the key can use and switches to the newest stable Flash model. Set `GEMINI_MODEL` in Vercel to pin a specific model.
+Google retires model versions over time (a retired model answers HTTP 404). AirWise tries `gemini-flash-lite-latest` first (fast, biggest free quota), then `gemini-flash-latest`, then any other Flash model the key can use, moving on after a 404, quota (429), overload (5xx) or timeout. Set `GEMINI_MODEL` in Vercel to pin a specific model.
 
 ## Security
 - Gemini key stays on the server (`GEMINI_API_KEY` env var). Never sent to the browser.
@@ -69,7 +69,7 @@ GEMINI_API_KEY=your_key npm start   # without a key you get the built-in plan
 ```
 npm test
 ```
-30 tests with `node:test` (no dependencies): AQI bands and edges, cleanest hours and ties, forecast slicing, chart scale, cigarette estimate, WHO comparison, input validation (including prototype tricks), output sanitising, fallback plan, and the API handler (method, content type, size, rate limit, Gemini request shape, fallback).
+33 tests with `node:test` (no dependencies): AQI bands and edges, cleanest hours and ties, forecast slicing, chart scale, cigarette estimate, WHO comparison, input validation (including prototype tricks), output sanitising, fallback plan, and the API handler (method, content type, size, rate limit, Gemini request shape, fallback).
 
 ## Deploy (Vercel)
 1. Import this repo in Vercel (no build step).
