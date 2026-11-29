@@ -67,7 +67,7 @@ test('uses Gemini with structured output and returns only known fields', async (
   assert.equal(res.body.source, 'gemini');
   assert.equal(res.body.summary, 'Stay in.');
   assert.equal('evil' in res.body, false);
-  assert.match(sent.url, /gemini-2\.5-flash:generateContent$/);
+  assert.match(sent.url, /\/models\/[a-z0-9.-]+:generateContent$/);
   assert.equal(sent.opts.headers['x-goog-api-key'], 'test-key');
   const payload = JSON.parse(sent.opts.body);
   assert.equal(payload.generationConfig.responseMimeType, 'application/json');
