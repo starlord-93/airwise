@@ -101,5 +101,16 @@
     return Math.round(((i + (n - lo) / (hi - lo)) / 6) * 1000) / 10;
   }
 
-  return { PROFILES, BANDS, aqiCategory, cleanestHours, upcomingHours, cigarettesPerDay, hourLabel, chartTop, scalePosition };
+  // WHO 2021 air quality guidelines (24-hour means; ozone is the 8-hour peak), ug/m3.
+  const WHO_LIMITS = Object.freeze({ pm2_5: 15, pm10: 45, nitrogen_dioxide: 25, ozone: 100 });
+
+  /** How many times above the WHO guideline a value is (1 decimal), or null. */
+  function whoMultiple(pollutant, value) {
+    const limit = Object.prototype.hasOwnProperty.call(WHO_LIMITS, pollutant) ? WHO_LIMITS[pollutant] : 0;
+    const n = Number(value);
+    if (!limit || value === null || value === undefined || !Number.isFinite(n) || n < 0) return null;
+    return Math.round((n / limit) * 10) / 10;
+  }
+
+  return { PROFILES, BANDS, WHO_LIMITS, aqiCategory, cleanestHours, upcomingHours, cigarettesPerDay, hourLabel, chartTop, scalePosition, whoMultiple };
 });

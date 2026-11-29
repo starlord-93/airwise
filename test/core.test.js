@@ -110,3 +110,13 @@ test('scalePosition gives each band an equal share of the scale', () => {
   assert.equal(scalePosition(900), 100);
   assert.equal(scalePosition(null), 0);
 });
+
+test('whoMultiple compares values with WHO guidelines', () => {
+  const { whoMultiple } = require('../public/aqi-core.js');
+  assert.equal(whoMultiple('pm2_5', 15), 1);
+  assert.equal(whoMultiple('pm2_5', 204), 13.6);
+  assert.equal(whoMultiple('pm10', 90), 2);
+  assert.equal(whoMultiple('ozone', null), null);
+  assert.equal(whoMultiple('toString', 10), null);
+  assert.equal(whoMultiple('co', 10), null);
+});

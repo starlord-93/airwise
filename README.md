@@ -7,13 +7,16 @@ Winter smog pushes AQI to unhealthy levels. People see a number but do not know 
 
 ## Features
 - City search with **real, live AQI** (US AQI, PM2.5, PM10, NO2, O3) from the Open-Meteo Air Quality API (Copernicus CAMS data). No simulated data. Indian matches are preferred for ambiguous names.
-- Live data for Delhi loads as soon as the page opens.
+- Live data for Delhi loads as soon as the page opens. One-tap chips for big Indian cities, and a "My location" button (rounded to about 1 km).
+- Each pollutant is compared with the WHO 2021 guideline (for example "13.6× WHO limit") with a small meter.
 - Interactive 24-hour AQI chart (pure CSS, no chart library): bars coloured by band, AQI gridlines at band edges, a "Now" marker, ★ on the 3 cleanest hours, hover/tap/arrow-key details, and a colour key.
 - AQI scale bar with a pin showing where today sits from Good to Hazardous.
 - Light and dark themes: follows the system setting by default, with a System / Light / Dark switch that is remembered (no flash on load).
 - "Cigarette equivalent" of today's PM2.5 (Berkeley Earth rule: 22 µg/m³ ≈ 1 cigarette a day).
-- Profiles: family with young children, elderly or respiratory condition, daily commuter, outdoor worker, fitness runner. Your choice is remembered.
+- Profiles: family with young children, elderly or respiratory condition, daily commuter, outdoor worker, fitness runner. Shown as tappable pills; your choice is remembered.
 - **Google Gemini (gemini-2.5-flash)** turns the live data, forecast and profile into a personal plan: summary, best time outside, mask advice, commute tips, indoor air hacks and a warning for sensitive people.
+- Loading skeletons while Gemini writes the plan, and a Share button (native share sheet, or copy to clipboard).
+- Installable as an app (web manifest + service worker that caches only the static shell; live data and plans are never cached).
 - **Always works:** if Gemini is down or the quota runs out, the server returns a rule-based plan from the same live data, clearly labelled.
 
 ## Architecture
@@ -45,6 +48,7 @@ Semantic HTML, labelled inputs, the chart is one tab stop with arrow-key navigat
 ## Real data sources
 - [Open-Meteo Geocoding API](https://open-meteo.com/en/docs/geocoding-api)
 - [Open-Meteo Air Quality API](https://open-meteo.com/en/docs/air-quality-api) (Copernicus Atmosphere Monitoring Service)
+- [WHO global air quality guidelines 2021](https://www.who.int/publications/i/item/9789240034228)
 - [Berkeley Earth cigarette equivalence](https://berkeleyearth.org/air-pollution-and-cigarette-equivalence/)
 
 ## Run locally
@@ -57,7 +61,7 @@ GEMINI_API_KEY=your_key npm start   # without a key you get the built-in plan
 ```
 npm test
 ```
-19 tests with `node:test` (no dependencies): AQI bands and edges, cleanest hours and ties, forecast slicing, chart scale, cigarette estimate, input validation (including prototype tricks), output sanitising, fallback plan, and the API handler (method, content type, size, rate limit, Gemini request shape, fallback).
+20 tests with `node:test` (no dependencies): AQI bands and edges, cleanest hours and ties, forecast slicing, chart scale, cigarette estimate, WHO comparison, input validation (including prototype tricks), output sanitising, fallback plan, and the API handler (method, content type, size, rate limit, Gemini request shape, fallback).
 
 ## Deploy (Vercel)
 1. Import this repo in Vercel (no build step).

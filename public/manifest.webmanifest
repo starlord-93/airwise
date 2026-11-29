@@ -1,0 +1,13 @@
+{
+  "name": "AirWise: Urban Air Quality Assistant",
+  "short_name": "AirWise",
+  "description": "Live AQI and a personal plan for your day during winter smog.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0d1117",
+  "theme_color": "#0b57d0",
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
