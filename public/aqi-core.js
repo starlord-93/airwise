@@ -79,5 +79,27 @@
     return typeof refTime === 'string' && time.slice(0, 10) > refTime.slice(0, 10) ? `${hh} tomorrow` : hh;
   }
 
-  return { PROFILES, BANDS, aqiCategory, cleanestHours, upcomingHours, cigarettesPerDay, hourLabel };
+  const BAND_EDGES = [0, 50, 100, 150, 200, 300, 500];
+
+  /** Chart ceiling: the first band edge at or above `max` (at least 100). */
+  function chartTop(max) {
+    const n = Number(max);
+    if (!Number.isFinite(n) || n <= 100) return 100;
+    return BAND_EDGES.find((e) => e >= n) || Math.ceil(n / 100) * 100;
+  }
+
+  /**
+   * Position (0-100) of `aqi` on a scale where each of the six bands gets the
+   * same width, so "Good" is not squeezed next to "Hazardous".
+   */
+  function scalePosition(aqi) {
+    const n = Number(aqi);
+    if (aqi === null || aqi === undefined || !Number.isFinite(n) || n <= 0) return 0;
+    if (n >= 500) return 100;
+    const i = BAND_EDGES.findIndex((e) => n <= e) - 1;
+    const lo = BAND_EDGES[i]; const hi = BAND_EDGES[i + 1];
+    return Math.round(((i + (n - lo) / (hi - lo)) / 6) * 1000) / 10;
+  }
+
+  return { PROFILES, BANDS, aqiCategory, cleanestHours, upcomingHours, cigarettesPerDay, hourLabel, chartTop, scalePosition };
 });

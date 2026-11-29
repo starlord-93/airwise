@@ -90,3 +90,23 @@ test('hourLabel marks hours on the next day', () => {
   assert.equal(hourLabel('2026-12-01T01:00', '2026-11-30T02:30'), '01:00 tomorrow');
   assert.equal(hourLabel(null, 'x'), '');
 });
+
+test('chartTop snaps to the next AQI band edge', () => {
+  const { chartTop } = require('../public/aqi-core.js');
+  assert.equal(chartTop(40), 100);
+  assert.equal(chartTop(120), 150);
+  assert.equal(chartTop(232), 300);
+  assert.equal(chartTop(450), 500);
+  assert.equal(chartTop(720), 800);
+  assert.equal(chartTop(NaN), 100);
+});
+
+test('scalePosition gives each band an equal share of the scale', () => {
+  const { scalePosition } = require('../public/aqi-core.js');
+  assert.equal(scalePosition(0), 0);
+  assert.equal(scalePosition(50), 16.7);
+  assert.equal(scalePosition(150), 50);
+  assert.equal(scalePosition(250), 75);
+  assert.equal(scalePosition(900), 100);
+  assert.equal(scalePosition(null), 0);
+});

@@ -8,7 +8,9 @@ Winter smog pushes AQI to unhealthy levels. People see a number but do not know 
 ## Features
 - City search with **real, live AQI** (US AQI, PM2.5, PM10, NO2, O3) from the Open-Meteo Air Quality API (Copernicus CAMS data). No simulated data. Indian matches are preferred for ambiguous names.
 - Live data for Delhi loads as soon as the page opens.
-- 24-hour hourly AQI chart (pure CSS) with the 3 cleanest hours marked by a star and outline, hour labels, and a colour key.
+- Interactive 24-hour AQI chart (pure CSS, no chart library): bars coloured by band, AQI gridlines at band edges, a "Now" marker, ★ on the 3 cleanest hours, hover/tap/arrow-key details, and a colour key.
+- AQI scale bar with a pin showing where today sits from Good to Hazardous.
+- Light and dark themes: follows the system setting by default, with a System / Light / Dark switch that is remembered (no flash on load).
 - "Cigarette equivalent" of today's PM2.5 (Berkeley Earth rule: 22 µg/m³ ≈ 1 cigarette a day).
 - Profiles: family with young children, elderly or respiratory condition, daily commuter, outdoor worker, fitness runner. Your choice is remembered.
 - **Google Gemini (gemini-2.5-flash)** turns the live data, forecast and profile into a personal plan: summary, best time outside, mask advice, commute tips, indoor air hacks and a warning for sensitive people.
@@ -38,7 +40,7 @@ Browser (public/)                      Vercel function (api/advice.js)        Go
 - All text rendered with `textContent` (no `innerHTML`). Strict Content-Security-Policy, HSTS, `X-Frame-Options`, `nosniff`, COOP and Permissions-Policy in `vercel.json`.
 
 ## Accessibility
-Semantic HTML, labelled inputs, skip link, `aria-live` status and results, focus moves to the plan when ready, visible high-contrast focus ring, 44 px touch target. AQI is shown as a number and a word, chart bars carry screen-reader text, and the cleanest hours are marked with a star (not colour alone).
+Semantic HTML, labelled inputs, the chart is one tab stop with arrow-key navigation (roving tabindex) and screen-reader labels per hour, WCAG AA colours in both themes, skip link, `aria-live` status and results, focus moves to the plan when ready, visible high-contrast focus ring, 44 px touch target. AQI is shown as a number and a word, chart bars carry screen-reader text, and the cleanest hours are marked with a star (not colour alone).
 
 ## Real data sources
 - [Open-Meteo Geocoding API](https://open-meteo.com/en/docs/geocoding-api)
@@ -55,7 +57,7 @@ GEMINI_API_KEY=your_key npm start   # without a key you get the built-in plan
 ```
 npm test
 ```
-17 tests with `node:test` (no dependencies): AQI bands and edges, cleanest hours and ties, forecast slicing, cigarette estimate, input validation (including prototype tricks), output sanitising, fallback plan, and the API handler (method, content type, size, rate limit, Gemini request shape, fallback).
+19 tests with `node:test` (no dependencies): AQI bands and edges, cleanest hours and ties, forecast slicing, chart scale, cigarette estimate, input validation (including prototype tricks), output sanitising, fallback plan, and the API handler (method, content type, size, rate limit, Gemini request shape, fallback).
 
 ## Deploy (Vercel)
 1. Import this repo in Vercel (no build step).
