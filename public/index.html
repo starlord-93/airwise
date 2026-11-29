@@ -5,13 +5,27 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AirWise: Urban Air Quality Assistant</title>
   <meta name="description" content="Live AQI and AI-powered daily plans for families, commuters and sensitive groups during winter smog.">
-  <meta name="theme-color" content="#0b57d0">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f5f7fb" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0d1117" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
+  <script src="theme.js"></script>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
-  <header><h1>AirWise</h1><p>Live air quality and a personal plan for your day</p></header>
+  <header class="top">
+    <div class="brand">
+      <img src="favicon.svg" alt="" width="36" height="36">
+      <div><h1>AirWise</h1><p>Live air quality and a personal plan for your day</p></div>
+    </div>
+    <fieldset class="theme-switch">
+      <legend class="sr-only">Colour theme</legend>
+      <label title="Follow system"><input type="radio" name="theme" value="system"><span aria-hidden="true">◐</span><span class="sr-only">System</span></label>
+      <label title="Light"><input type="radio" name="theme" value="light"><span aria-hidden="true">☀</span><span class="sr-only">Light</span></label>
+      <label title="Dark"><input type="radio" name="theme" value="dark"><span aria-hidden="true">☾</span><span class="sr-only">Dark</span></label>
+    </fieldset>
+  </header>
   <main id="main">
     <form id="form" novalidate aria-describedby="status">
       <div class="field">
@@ -33,24 +47,43 @@
     <p id="status" role="status" aria-live="polite"></p>
     <section id="now" hidden aria-labelledby="now-h">
       <h2 id="now-h">Air quality now in <span id="place"></span></h2>
-      <div id="aqi-card" class="aqi">
-        <span class="aqi-num" id="aqi"></span>
-        <span class="aqi-text"><span class="aqi-label">US AQI</span><span class="aqi-cat" id="cat"></span></span>
+      <div class="now-grid">
+        <div id="aqi-card" class="aqi">
+          <span class="aqi-label">US AQI</span>
+          <span class="aqi-num" id="aqi"></span>
+          <span class="aqi-cat" id="cat"></span>
+          <div class="scale" aria-hidden="true">
+            <div class="scale-track"></div>
+            <span class="scale-pin" id="scale-pin"></span>
+          </div>
+          <span class="aqi-updated" id="updated"></span>
+        </div>
+        <div class="side">
+          <dl class="pollutants" id="pollutants"></dl>
+          <p id="cig" class="cig"></p>
+        </div>
       </div>
-      <p class="muted" id="updated"></p>
-      <dl class="pollutants" id="pollutants"></dl>
-      <p id="cig" class="cig"></p>
-      <h3 id="chart-h">Next 24 hours (US AQI)</h3>
-      <ol class="chart" id="chart" aria-labelledby="chart-h"></ol>
-      <p id="best"></p>
-      <ul class="legend" aria-label="AQI colour key">
-        <li><span class="sw good" aria-hidden="true"></span>0–50 Good</li>
-        <li><span class="sw moderate" aria-hidden="true"></span>51–100 Moderate</li>
-        <li><span class="sw usg" aria-hidden="true"></span>101–150 Sensitive</li>
-        <li><span class="sw unhealthy" aria-hidden="true"></span>151–200 Unhealthy</li>
-        <li><span class="sw very" aria-hidden="true"></span>201–300 Very unhealthy</li>
-        <li><span class="sw hazardous" aria-hidden="true"></span>301+ Hazardous</li>
-      </ul>
+
+      <div class="chart-card">
+        <div class="chart-head">
+          <h3 id="chart-h">Next 24 hours</h3>
+          <p id="chart-detail" class="chart-detail" aria-live="polite"></p>
+        </div>
+        <div class="chart-area">
+          <div class="grid" id="grid" aria-hidden="true"></div>
+          <ol class="chart" id="chart" aria-labelledby="chart-h" aria-describedby="chart-help"></ol>
+        </div>
+        <p id="chart-help" class="sr-only">Use the left and right arrow keys to move between hours.</p>
+        <p id="best" class="best-text"></p>
+        <ul class="legend" aria-label="AQI colour key">
+          <li><span class="sw good" aria-hidden="true"></span>0–50 Good</li>
+          <li><span class="sw moderate" aria-hidden="true"></span>51–100 Moderate</li>
+          <li><span class="sw usg" aria-hidden="true"></span>101–150 Sensitive</li>
+          <li><span class="sw unhealthy" aria-hidden="true"></span>151–200 Unhealthy</li>
+          <li><span class="sw very" aria-hidden="true"></span>201–300 Very unhealthy</li>
+          <li><span class="sw hazardous" aria-hidden="true"></span>301+ Hazardous</li>
+        </ul>
+      </div>
     </section>
     <section id="plan" hidden aria-labelledby="plan-h" aria-live="polite">
       <h2 id="plan-h" tabindex="-1">Your plan for today</h2>

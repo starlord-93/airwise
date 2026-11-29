@@ -1,6 +1,6 @@
 'use strict';
 (() => {
-  const { aqiCategory, cleanestHours, upcomingHours, cigarettesPerDay, hourLabel } = window.AirWiseCore;
+  const { aqiCategory, cleanestHours, upcomingHours, cigarettesPerDay, hourLabel, chartTop, scalePosition } = window.AirWiseCore;
   const $ = (id) => document.getElementById(id);
   const el = (tag, text, cls) => {
     const e = document.createElement(tag);
@@ -61,31 +61,87 @@
     $('cig').textContent = cig === null ? ''
       : `Breathing this air all day is like smoking about ${cig} cigarette${cig === 1 ? '' : 's'}.`;
 
+    $('scale-pin').style.left = scalePosition(c.us_aqi) + '%';
+
     const hours = upcomingHours(d.hourly, c.time, 24);
+    renderChart(hours, c.time);
     const best = cleanestHours(hours, 3);
-    const bestTimes = new Set(best.map((h) => h.time));
-    const max = Math.max(...hours.map((h) => h.aqi), 1);
-    const ol = $('chart');
-    ol.replaceChildren();
-    hours.forEach((h, i) => {
-      const isBest = bestTimes.has(h.time);
-      const hc = aqiCategory(h.aqi);
-      const li = el('li', null, hc.key + (isBest ? ' best' : ''));
-      li.style.height = Math.max(4, (h.aqi / max) * 100) + '%';
-      li.title = `${hourLabel(h.time, c.time)}: AQI ${Math.round(h.aqi)} (${hc.name})`;
-      li.append(el('span', `${li.title}${isBest ? ', one of the cleanest hours' : ''}`, 'sr-only'));
-      if (i % 3 === 0) {
-        const t = el('span', hourOf(h.time).slice(0, 2), 't');
-        t.setAttribute('aria-hidden', 'true');
-        li.append(t);
-      }
-      ol.append(li);
-    });
     $('best').textContent = best.length
       ? 'Cleanest hours ahead (★): ' + best.map((h) => `${hourLabel(h.time, c.time)} (AQI ${Math.round(h.aqi)})`).join(', ') + '.'
       : 'Hourly forecast is not available.';
     $('now').hidden = false;
     return hours;
+  }
+
+  // Interactive 24-hour bar chart. Pure DOM + CSS; one tab stop, arrow keys
+  // move between hours (roving tabindex), hover or focus shows the details.
+  function renderChart(hours, nowTime) {
+    const ol = $('chart');
+    const grid = $('grid');
+    ol.replaceChildren();
+    grid.replaceChildren();
+    if (!hours.length) { $('chart-detail').textContent = ''; return; }
+
+    const top = chartTop(Math.max(...hours.map((h) => h.aqi)));
+    [50, 100, 150, 200, 300, 500].filter((v) => v <= top).forEach((v) => {
+      const line = el('div', null, 'grid-line');
+      line.style.bottom = (v / top) * 100 + '%';
+      line.append(el('span', String(v)));
+      grid.append(line);
+    });
+
+    const bestTimes = new Set(cleanestHours(hours, 3).map((h) => h.time));
+    const bars = [];
+    const select = (i, focus) => {
+      bars.forEach((b, j) => {
+        b.tabIndex = j === i ? 0 : -1;
+        b.parentElement.classList.toggle('sel', j === i);
+      });
+      const h = hours[i];
+      const hc = aqiCategory(h.aqi);
+      const detail = $('chart-detail');
+      const chip = el('span', null, 'chip ' + hc.key);
+      chip.setAttribute('aria-hidden', 'true');
+      detail.replaceChildren(
+        el('strong', i === 0 ? 'Now' : hourLabel(h.time, nowTime)),
+        document.createTextNode(` · AQI ${Math.round(h.aqi)} · `),
+        chip,
+        document.createTextNode(hc.name + (bestTimes.has(h.time) ? ' · ★ cleanest' : '')),
+      );
+      if (focus) bars[i].focus();
+    };
+
+    hours.forEach((h, i) => {
+      const isBest = bestTimes.has(h.time);
+      const hc = aqiCategory(h.aqi);
+      const li = el('li', null, hc.key + (isBest ? ' best' : '') + (i === 0 ? ' now' : ''));
+      const label = `${i === 0 ? 'Now, ' : ''}${hourLabel(h.time, nowTime)}: AQI ${Math.round(h.aqi)}, ${hc.name}${isBest ? ', one of the cleanest hours' : ''}`;
+      const bar = el('button', null, 'bar');
+      bar.type = 'button';
+      bar.setAttribute('aria-label', label);
+      const fill = el('span', null, 'fill');
+      fill.style.height = Math.max(3, Math.min(100, (h.aqi / top) * 100)) + '%';
+      if (isBest) { const s = el('span', '★', 'star'); s.setAttribute('aria-hidden', 'true'); fill.append(s); }
+      bar.append(fill);
+      bar.addEventListener('mouseenter', () => select(i, false));
+      bar.addEventListener('focus', () => select(i, false));
+      bar.addEventListener('click', () => select(i, true));
+      bar.addEventListener('keydown', (e) => {
+        const next = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: hours.length - 1 }[e.key];
+        if (next === undefined) return;
+        e.preventDefault();
+        select(Math.max(0, Math.min(hours.length - 1, next)), true);
+      });
+      li.append(bar);
+      if (i % 3 === 0) {
+        const t = el('span', i === 0 ? 'Now' : hourOf(h.time).slice(0, 2), 't');
+        t.setAttribute('aria-hidden', 'true');
+        li.append(t);
+      }
+      bars.push(bar);
+      ol.append(li);
+    });
+    select(0, false);
   }
 
   const CARDS = [
