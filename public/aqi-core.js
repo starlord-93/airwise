@@ -1,0 +1,83 @@
+/*
+ * AirWise core logic, shared by the browser (window.AirWiseCore) and the
+ * server (require). One source of truth for AQI bands and forecast maths.
+ */
+(function (root, factory) {
+  'use strict';
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.AirWiseCore = api;
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  const PROFILES = Object.freeze({
+    family: 'Family with young children',
+    elderly: 'Elderly person or respiratory condition',
+    commuter: 'Daily commuter',
+    outdoor: 'Outdoor worker',
+    runner: 'Fitness runner',
+  });
+
+  // US EPA AQI bands.
+  const BANDS = Object.freeze([
+    { max: 50, name: 'Good', key: 'good' },
+    { max: 100, name: 'Moderate', key: 'moderate' },
+    { max: 150, name: 'Unhealthy for sensitive groups', key: 'usg' },
+    { max: 200, name: 'Unhealthy', key: 'unhealthy' },
+    { max: 300, name: 'Very unhealthy', key: 'very' },
+    { max: Infinity, name: 'Hazardous', key: 'hazardous' },
+  ]);
+
+  const UNKNOWN = Object.freeze({ name: 'Unknown', key: 'unknown' });
+
+  function aqiCategory(aqi) {
+    if (aqi === null || aqi === undefined || aqi === '') return UNKNOWN;
+    const n = Number(aqi);
+    if (!Number.isFinite(n) || n < 0) return UNKNOWN;
+    const b = BANDS.find((x) => n <= x.max);
+    return { name: b.name, key: b.key };
+  }
+
+  /** Return the `count` cleanest hours from [{time, aqi}], sorted by time. */
+  function cleanestHours(hours, count = 3) {
+    if (!Array.isArray(hours)) return [];
+    return hours
+      .filter((h) => h && typeof h.time === 'string' && Number.isFinite(h.aqi))
+      .slice()
+      .sort((a, b) => a.aqi - b.aqi || a.time.localeCompare(b.time))
+      .slice(0, count)
+      .sort((a, b) => a.time.localeCompare(b.time));
+  }
+
+  /**
+   * Turn Open-Meteo hourly arrays into the next `count` hours from `nowTime`
+   * (both in the city's local time, ISO "YYYY-MM-DDTHH:MM").
+   */
+  function upcomingHours(hourly, nowTime, count = 24) {
+    if (!hourly || !Array.isArray(hourly.time) || !Array.isArray(hourly.us_aqi)) return [];
+    const from = typeof nowTime === 'string' ? nowTime.slice(0, 13) : '';
+    return hourly.time
+      .map((t, i) => ({ time: t, aqi: hourly.us_aqi[i] }))
+      .filter((h) => typeof h.time === 'string' && h.time.slice(0, 13) >= from && Number.isFinite(h.aqi))
+      .slice(0, count);
+  }
+
+  /**
+   * Berkeley Earth rule of thumb: 22 ug/m3 of PM2.5 over a day is about the
+   * same harm as smoking one cigarette.
+   */
+  function cigarettesPerDay(pm25) {
+    const n = Number(pm25);
+    if (pm25 === null || pm25 === undefined || !Number.isFinite(n) || n < 0) return null;
+    return Math.round((n / 22) * 10) / 10;
+  }
+
+  /** "14:00", or "01:00 tomorrow" when `time` falls on a later day than `refTime`. */
+  function hourLabel(time, refTime) {
+    if (typeof time !== 'string') return '';
+    const hh = time.slice(11, 16);
+    return typeof refTime === 'string' && time.slice(0, 10) > refTime.slice(0, 10) ? `${hh} tomorrow` : hh;
+  }
+
+  return { PROFILES, BANDS, aqiCategory, cleanestHours, upcomingHours, cigarettesPerDay, hourLabel };
+});
