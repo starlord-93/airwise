@@ -100,6 +100,30 @@
           <li><span class="sw hazardous" aria-hidden="true"></span>301+ Hazardous</li>
         </ul>
       </div>
+
+      <div class="tools">
+        <div class="tool">
+          <h3 id="window-h">Plan time outside</h3>
+          <fieldset class="seg">
+            <legend>How long do you need outside?</legend>
+            <div class="seg-row">
+              <label><input type="radio" name="window" value="1">1 h</label>
+              <label><input type="radio" name="window" value="2" checked>2 h</label>
+              <label><input type="radio" name="window" value="3">3 h</label>
+              <label><input type="radio" name="window" value="4">4 h</label>
+            </div>
+          </fieldset>
+          <p id="window-out" class="tool-out" aria-live="polite"></p>
+        </div>
+        <div class="tool">
+          <h3><label for="exposure">Your exposure today</label></h3>
+          <div class="range-row">
+            <input id="exposure" type="range" min="0" max="12" step="0.5" value="2" aria-describedby="exposure-out">
+            <output id="exposure-val" for="exposure">2 hours</output>
+          </div>
+          <p id="exposure-out" class="tool-out" aria-live="polite"></p>
+        </div>
+      </div>
     </section>
     <section id="plan" hidden aria-labelledby="plan-h" aria-live="polite">
       <div class="plan-head">
@@ -110,9 +134,27 @@
       <p class="note" id="source"></p>
       <p class="note">This is general guidance, not medical advice.</p>
     </section>
+    <section id="ask" hidden aria-labelledby="ask-h">
+      <h2 id="ask-h">Ask AirWise <span class="badge">Gemini</span></h2>
+      <p class="muted">Ask anything about today's air in <span id="ask-place"></span>. Answers use the live data above.</p>
+      <div class="quick" role="group" aria-label="Example questions">
+        <button type="button" class="chip-btn" data-q="Can my kids play outside this evening?">Can kids play outside?</button>
+        <button type="button" class="chip-btn" data-q="Is it safe to go for a run tomorrow morning?">Run tomorrow morning?</button>
+        <button type="button" class="chip-btn" data-q="When should I open the windows today?">When to open windows?</button>
+        <button type="button" class="chip-btn" data-q="Which mask should I buy and how do I wear it?">Which mask?</button>
+      </div>
+      <form id="ask-form" class="ask-row" novalidate>
+        <label for="question" class="sr-only">Your question</label>
+        <input id="question" type="text" maxlength="300" autocomplete="off" placeholder="e.g. Is 4 pm a good time for a walk?">
+        <button type="submit" id="ask-btn" class="primary">Ask</button>
+      </form>
+      <p id="ask-status" class="sr-only" role="status" aria-live="polite"></p>
+      <div id="answers" class="answers" aria-live="polite"></div>
+    </section>
   </main>
   <footer><p>Data: <a href="https://open-meteo.com/en/docs/air-quality-api">Open-Meteo Air Quality API</a> (Copernicus CAMS). AI: Google Gemini. Limits: <a href="https://www.who.int/publications/i/item/9789240034228">WHO 2021 guidelines</a>. Cigarette estimate: <a href="https://berkeleyearth.org/air-pollution-and-cigarette-equivalence/">Berkeley Earth</a>.</p></footer>
   <script src="aqi-core.js" defer></script>
   <script src="app.js" defer></script>
+  <script src="interact.js" defer></script>
 </body>
 </html>

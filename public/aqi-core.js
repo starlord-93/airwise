@@ -112,5 +112,34 @@
     return Math.round((n / limit) * 10) / 10;
   }
 
-  return { PROFILES, BANDS, WHO_LIMITS, aqiCategory, cleanestHours, upcomingHours, cigarettesPerDay, hourLabel, chartTop, scalePosition, whoMultiple };
+  /**
+   * Cleanest run of `length` back-to-back hours (lowest average AQI).
+   * Returns {start, end, avg, startIndex} or null. Ties go to the earliest.
+   */
+  function bestWindow(hours, length) {
+    const len = Math.floor(Number(length));
+    if (!Array.isArray(hours) || !(len >= 1) || hours.length < len) return null;
+    let best = null;
+    let sum = 0;
+    for (let i = 0; i < hours.length; i++) {
+      const a = hours[i] && Number(hours[i].aqi);
+      if (!Number.isFinite(a)) return null;
+      sum += a;
+      if (i >= len) sum -= hours[i - len].aqi;
+      if (i >= len - 1 && (!best || sum < best.sum)) best = { sum, startIndex: i - len + 1 };
+    }
+    const first = hours[best.startIndex];
+    const last = hours[best.startIndex + len - 1];
+    return { start: first.time, end: last.time, avg: Math.round(best.sum / len), startIndex: best.startIndex };
+  }
+
+  /** Cigarette-equivalent of breathing `pm25` for `hoursOutside` hours. */
+  function exposureCigarettes(pm25, hoursOutside) {
+    const perDay = cigarettesPerDay(pm25);
+    const h = Number(hoursOutside);
+    if (perDay === null || !Number.isFinite(h) || h < 0) return null;
+    return Math.round(perDay * (Math.min(h, 24) / 24) * 10) / 10;
+  }
+
+  return { PROFILES, BANDS, WHO_LIMITS, aqiCategory, cleanestHours, upcomingHours, cigarettesPerDay, hourLabel, chartTop, scalePosition, whoMultiple, bestWindow, exposureCigarettes };
 });
