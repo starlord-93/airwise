@@ -17,6 +17,9 @@ Winter smog pushes AQI to unhealthy levels. People see a number but do not know 
 - **Google Gemini (gemini-2.5-flash)** turns the live data, forecast and profile into a personal plan: summary, best time outside, mask advice, commute tips, indoor air hacks and a warning for sensitive people.
 - Loading skeletons while Gemini writes the plan, and a Share button (native share sheet, or copy to clipboard).
 - Installable as an app (web manifest + service worker that caches only the static shell; live data and plans are never cached).
+- **Plan time outside:** pick 1–4 hours and AirWise finds the cleanest back-to-back window, shaded on the chart.
+- **Exposure slider:** drag your hours outdoors to see the cigarette-equivalent dose.
+- **Ask AirWise (Gemini):** ask a follow-up question ("Can my kids play outside at 4 pm?") with one-tap example questions; answers use the same live data and profile, shown as a chat.
 - **Always works:** if Gemini is down or the quota runs out, the server returns a rule-based plan from the same live data, clearly labelled.
 
 ## Architecture
@@ -30,7 +33,9 @@ Browser (public/)                      Vercel function (api/advice.js)        Go
 ```
 - `public/aqi-core.js`: one source of truth for AQI bands, cleanest hours, forecast slicing and the cigarette estimate. Loaded by the browser and `require`d by the server.
 - `lib/aqi.js`: server logic: input validation, prompt, output sanitising, fallback plan.
-- `api/advice.js`: Vercel serverless function (Node 18+).
+- `api/advice.js`: plan endpoint. `api/ask.js`: follow-up question endpoint.
+- `lib/http.js`: shared guards (POST + JSON only, 8 KB cap, rate limit). `lib/gemini.js`: small Gemini REST client with structured output. `lib/ask.js`: question validation and prompt.
+- `public/interact.js`: best-window planner, exposure slider and Ask chat.
 - `scripts/dev.js`: zero-dependency local server (`npm start`).
 
 ## How Gemini is used
@@ -61,7 +66,7 @@ GEMINI_API_KEY=your_key npm start   # without a key you get the built-in plan
 ```
 npm test
 ```
-20 tests with `node:test` (no dependencies): AQI bands and edges, cleanest hours and ties, forecast slicing, chart scale, cigarette estimate, WHO comparison, input validation (including prototype tricks), output sanitising, fallback plan, and the API handler (method, content type, size, rate limit, Gemini request shape, fallback).
+26 tests with `node:test` (no dependencies): AQI bands and edges, cleanest hours and ties, forecast slicing, chart scale, cigarette estimate, WHO comparison, input validation (including prototype tricks), output sanitising, fallback plan, and the API handler (method, content type, size, rate limit, Gemini request shape, fallback).
 
 ## Deploy (Vercel)
 1. Import this repo in Vercel (no build step).

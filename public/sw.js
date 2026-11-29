@@ -1,8 +1,8 @@
 'use strict';
 // Caches only the static app shell. Live air data and the /api plan are never
 // cached, so users always see real, current numbers.
-const CACHE = 'airwise-v1';
-const SHELL = ['/', '/index.html', '/style.css', '/theme.js', '/aqi-core.js', '/app.js', '/favicon.svg', '/manifest.webmanifest'];
+const CACHE = 'airwise-v2';
+const SHELL = ['/', '/index.html', '/style.css', '/theme.js', '/aqi-core.js', '/app.js', '/interact.js', '/favicon.svg', '/manifest.webmanifest'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

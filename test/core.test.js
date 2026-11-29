@@ -120,3 +120,23 @@ test('whoMultiple compares values with WHO guidelines', () => {
   assert.equal(whoMultiple('toString', 10), null);
   assert.equal(whoMultiple('co', 10), null);
 });
+
+test('bestWindow finds the cleanest run of hours', () => {
+  const { bestWindow } = require('../public/aqi-core.js');
+  const hours = [200, 180, 120, 110, 130, 220].map((aqi, i) => ({ time: `2026-11-30T${String(10 + i).padStart(2, '0')}:00`, aqi }));
+  assert.deepEqual(bestWindow(hours, 2), { start: '2026-11-30T12:00', end: '2026-11-30T13:00', avg: 115, startIndex: 2 });
+  assert.equal(bestWindow(hours, 3).start, '2026-11-30T12:00');
+  assert.equal(bestWindow(hours, 1).avg, 110);
+  assert.equal(bestWindow(hours, 7), null);
+  assert.equal(bestWindow(hours, 0), null);
+  assert.equal(bestWindow(null, 2), null);
+});
+
+test('exposureCigarettes scales the daily estimate by hours outside', () => {
+  const { exposureCigarettes } = require('../public/aqi-core.js');
+  assert.equal(exposureCigarettes(220, 24), 10);
+  assert.equal(exposureCigarettes(220, 6), 2.5);
+  assert.equal(exposureCigarettes(220, 0), 0);
+  assert.equal(exposureCigarettes(220, 48), 10);
+  assert.equal(exposureCigarettes(null, 2), null);
+});

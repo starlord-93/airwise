@@ -4,7 +4,7 @@
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
-const handler = require('../api/advice');
+const handlers = { '/api/advice': require('../api/advice'), '/api/ask': require('../api/ask') };
 
 const PORT = Number(process.env.PORT) || 3000;
 const ROOT = path.join(__dirname, '..', 'public');
@@ -18,7 +18,8 @@ function vercelRes(res) {
 
 http.createServer((req, res) => {
   const url = new URL(req.url, 'http://localhost');
-  if (url.pathname === '/api/advice') {
+  const handler = handlers[url.pathname];
+  if (handler) {
     let raw = '';
     req.on('data', (c) => { raw += c; if (raw.length > 16000) req.destroy(); });
     req.on('end', () => {

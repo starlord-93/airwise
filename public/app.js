@@ -222,6 +222,7 @@
       }
       const d = await airQuality(lat, lon);
       const hours = renderNow(place, d);
+      document.dispatchEvent(new CustomEvent('airwise:data', { detail: { name, place, current: d.current, hours } }));
       if (!withPlan) { status(`Live air quality loaded for ${place}.`); return; }
       status('Creating your personal plan...');
       showPlanSkeleton();
