@@ -14,7 +14,7 @@ Winter smog pushes AQI to unhealthy levels. People see a number but do not know 
 - Light and dark themes: follows the system setting by default, with a System / Light / Dark switch that is remembered (no flash on load).
 - "Cigarette equivalent" of today's PM2.5 (Berkeley Earth rule: 22 µg/m³ ≈ 1 cigarette a day).
 - Profiles: family with young children, elderly or respiratory condition, daily commuter, outdoor worker, fitness runner. Shown as tappable pills; your choice is remembered.
-- **Google Gemini (gemini-2.5-flash)** turns the live data, forecast and profile into a personal plan: summary, best time outside, mask advice, commute tips, indoor air hacks and a warning for sensitive people.
+- **Google Gemini (latest Flash model)** turns the live data, forecast and profile into a personal plan: summary, best time outside, mask advice, commute tips, indoor air hacks and a warning for sensitive people.
 - Loading skeletons while Gemini writes the plan, and a Share button (native share sheet, or copy to clipboard).
 - Installable as an app (web manifest + service worker that caches only the static shell; live data and plans are never cached).
 - **Plan time outside:** pick 1–4 hours and AirWise finds the cleanest back-to-back window, shaded on the chart.
@@ -25,7 +25,7 @@ Winter smog pushes AQI to unhealthy levels. People see a number but do not know 
 ## Architecture
 ```
 Browser (public/)                      Vercel function (api/advice.js)        Google Gemini
-  index.html, app.js, style.css  --->  validate + rate limit + build prompt --> gemini-2.5-flash
+  index.html, app.js, style.css  --->  validate + rate limit + build prompt --> Gemini Flash (latest)
   aqi-core.js (shared logic)           structured JSON output, sanitise       (responseSchema)
         |                              fallback plan if Gemini fails
         v
@@ -40,6 +40,9 @@ Browser (public/)                      Vercel function (api/advice.js)        Go
 
 ## How Gemini is used
 `api/advice.js` sends Gemini a system instruction (use only the given data, no diagnosis, treat the city name as data) and a prompt with the live AQI, pollutants, cigarette estimate, 24-hour forecast, cleanest hours and profile. It uses `responseMimeType: application/json` with a `responseSchema`, so the reply always has the six plan fields. Thinking is off (`thinkingBudget: 0`) for fast answers. Each field is type-checked and length-capped before it reaches the browser.
+
+### Model choice
+Google retires model versions over time (a retired model answers HTTP 404). AirWise uses the `gemini-flash-latest` alias by default; on a 404 it lists the models the key can use and switches to the newest stable Flash model. Set `GEMINI_MODEL` in Vercel to pin a specific model.
 
 ## Security
 - Gemini key stays on the server (`GEMINI_API_KEY` env var). Never sent to the browser.
@@ -66,7 +69,7 @@ GEMINI_API_KEY=your_key npm start   # without a key you get the built-in plan
 ```
 npm test
 ```
-26 tests with `node:test` (no dependencies): AQI bands and edges, cleanest hours and ties, forecast slicing, chart scale, cigarette estimate, WHO comparison, input validation (including prototype tricks), output sanitising, fallback plan, and the API handler (method, content type, size, rate limit, Gemini request shape, fallback).
+30 tests with `node:test` (no dependencies): AQI bands and edges, cleanest hours and ties, forecast slicing, chart scale, cigarette estimate, WHO comparison, input validation (including prototype tricks), output sanitising, fallback plan, and the API handler (method, content type, size, rate limit, Gemini request shape, fallback).
 
 ## Deploy (Vercel)
 1. Import this repo in Vercel (no build step).
