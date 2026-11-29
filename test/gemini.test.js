@@ -48,7 +48,7 @@ test('GEMINI_MODEL pins the model, and thinking settings match the family', asyn
   global.fetch = async (url, opts) => { body = JSON.parse(opts.body); return ok('{}'); };
   await gemini.generateJson(args);
   assert.deepEqual(body.generationConfig.thinkingConfig, { thinkingBudget: 0 });
-  assert.deepEqual(gemini.thinkingFor('gemini-3.8-flash'), { thinkingLevel: 'low' });
+  assert.deepEqual(gemini.thinkingFor('gemini-3.8-flash'), { thinkingLevel: 'minimal' });
   process.env.GEMINI_MODEL = 'bad model; rm -rf';
   gemini._reset();
   let url;
